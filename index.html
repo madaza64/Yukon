@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yukon (prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Title / character select -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <h1>Yukon</h1>
+      <p class="tag">a life in the boreal forest</p>
+
+      <h2>Choose your animal</h2>
+      <div class="animals" id="animals">
+        <button class="animal selected" data-animal="fox"><span class="a-icon">🦊</span><span class="a-name">Red fox</span><span class="a-sub">Hunter &amp; hunted</span></button>
+        <button class="animal locked" disabled><span class="a-icon">🐇</span><span class="a-name">Snowshoe hare</span><span class="a-sub">Coming later</span></button>
+        <button class="animal locked" disabled><span class="a-icon">🐈</span><span class="a-name">Canada lynx</span><span class="a-sub">Coming later</span></button>
+        <button class="animal locked" disabled><span class="a-icon">🫎</span><span class="a-name">Moose</span><span class="a-sub">Coming later</span></button>
+        <button class="animal locked" disabled><span class="a-icon">🐻</span><span class="a-name">Grizzly bear</span><span class="a-sub">Coming later</span></button>
+        <button class="animal locked" disabled><span class="a-icon">🐦‍⬛</span><span class="a-name">Raven</span><span class="a-sub">Coming later</span></button>
+      </div>
+
+      <div class="options">
+        <div>
+          <h2>Sex</h2>
+          <div class="seg" id="sex">
+            <button data-v="female" class="on">♀ Female</button>
+            <button data-v="male">♂ Male</button>
+          </div>
+        </div>
+        <div>
+          <h2>Difficulty</h2>
+          <div class="seg" id="difficulty">
+            <button data-v="easy">Easy</button>
+            <button data-v="normal" class="on">Normal</button>
+            <button data-v="hardcore">Hardcore</button>
+          </div>
+        </div>
+      </div>
+      <p class="diff-desc" id="diff-desc"></p>
+
+      <div class="menu-buttons">
+        <button class="primary" id="btn-begin">Begin a new life</button>
+        <button class="ghost hidden" id="btn-continue">Continue</button>
+      </div>
+      <p class="fine">Prototype build · Headphones recommended</p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="card">
+      <div class="hud-top"><span id="hud-name"></span><span id="hud-time"></span></div>
+      <div class="bar-row"><span>Hunger</span><div class="bar"><div id="bar-hunger" class="fill hunger"></div></div></div>
+      <div class="bar-row"><span>Energy</span><div class="bar"><div id="bar-stamina" class="fill stamina"></div></div></div>
+      <div class="bar-row" id="row-health"><span>Health</span><div class="bar"><div id="bar-health" class="fill health"></div></div></div>
+      <div id="hud-state"></div>
+    </div>
+  </div>
+  <div id="toasts"></div>
+  <div id="prompt"></div>
+  <div id="interact"></div>
+  <div id="hint" class="hidden"><kbd>H</kbd> controls · <kbd>J</kbd> journal · <kbd>Esc</kbd> pause</div>
+  <div id="crosshair" class="hidden"></div>
+
+  <!-- Controls -->
+  <div id="help" class="panel hidden">
+    <h2>Controls</h2>
+    <table>
+      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Run (uses energy)</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Sneak quietly</td></tr>
+      <tr><td>Hold <kbd>Space</kbd>, release</td><td>Crouch, aim &amp; pounce (tap to hop)</td></tr>
+      <tr><td>Hold <kbd>Q</kbd> / right mouse</td><td>Sniff the air (reveals scent)</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Interact / rest in the den (saves)</td></tr>
+      <tr><td>Mouse</td><td>Look around (click to capture the mouse) · wheel zooms</td></tr>
+      <tr><td><kbd>J</kbd></td><td>Field journal</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Mute sound</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Prototype: shift time of day</td></tr>
+    </table>
+    <button class="ghost" data-close="help">Close</button>
+  </div>
+
+  <!-- Journal -->
+  <div id="journal" class="panel journal hidden">
+    <div class="journal-head"><h2>Field journal</h2><span id="journal-count"></span></div>
+    <div id="journal-list"></div>
+    <button class="ghost" data-close="journal">Close (J)</button>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen dim hidden">
+    <div class="menu-inner small">
+      <h1 class="small">Paused</h1>
+      <p class="tag" id="pause-info"></p>
+      <div class="menu-buttons col">
+        <button class="primary" id="btn-resume">Resume</button>
+        <button class="ghost" id="btn-pause-help">Controls</button>
+        <button class="ghost" id="btn-pause-journal">Field journal</button>
+        <button class="ghost" id="btn-quit">Quit to title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death -->
+  <div id="death" class="screen dim hidden">
+    <div class="menu-inner small">
+      <h1 class="small" id="death-title">The valley goes quiet</h1>
+      <p class="tag" id="death-cause"></p>
+      <p class="fact" id="death-fact"></p>
+      <div class="menu-buttons col">
+        <button class="primary" id="btn-reload">Wake at the den</button>
+        <button class="ghost" id="btn-death-menu">Return to title</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sniff-overlay"></div>
+  <div id="fade"></div>
+  <div id="loading">Growing the forest…</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
